@@ -1,0 +1,571 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Minimal private profile root document for Caminos user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "PhotoAlbum": {
+      "title": "PhotoAlbum",
+      "description": "Custom personal photo album created by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "enum": ["purple", "yellow", "sky", "mint", "pink", "coral"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "color", "description", "createdAt", "updatedAt"]
+    },
+    "PhotoItem": {
+      "title": "PhotoItem",
+      "description": "Personal photo stored with compressed data URL or HTTPS image URL inside an optional album.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "albumId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "albumId", "title", "caption", "imageUrl", "createdAt", "updatedAt"]
+    },
+    "SavingsPocket": {
+      "title": "SavingsPocket",
+      "description": "Personal savings pocket with target and running balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "enum": ["purple", "yellow", "sky", "mint", "pink", "coral"]
+        },
+        "balance": {
+          "type": "number"
+        },
+        "target": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "color", "balance", "target", "createdAt", "updatedAt"]
+    },
+    "SavingsTransaction": {
+      "title": "SavingsTransaction",
+      "description": "Deposit, withdrawal, or pocket-to-pocket transfer record for savings pockets.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pocketId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetPocketId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["deposit", "withdraw", "transfer"]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "amount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "pocketId", "type", "amount", "note", "createdAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Personal calendar schedule entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^(|\\d{2}:\\d{2})$"
+        },
+        "color": {
+          "type": "string",
+          "enum": ["purple", "yellow", "sky", "mint", "pink", "coral"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "date", "time", "color", "note", "createdAt", "updatedAt"]
+    },
+    "CalcHistoryItem": {
+      "title": "CalcHistoryItem",
+      "description": "Saved calculation entry from the personal calculator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "expression", "result", "createdAt"]
+    },
+    "NoteAlbum": {
+      "title": "NoteAlbum",
+      "description": "Custom personal notepad album/folder created by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "enum": ["purple", "yellow", "sky", "mint", "pink", "coral"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "color", "description", "createdAt", "updatedAt"]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Personal notepad entry optionally grouped in a note album.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "albumId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 15000
+        },
+        "color": {
+          "type": "string",
+          "enum": ["white", "yellow", "purple", "sky", "mint", "pink"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "albumId", "title", "content", "color", "pinned", "createdAt", "updatedAt"]
+    },
+    "SavedLink": {
+      "title": "SavedLink",
+      "description": "Bookmarked web link with category and note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "url", "category", "note", "createdAt", "updatedAt"]
+    },
+    "MovieItem": {
+      "title": "MovieItem",
+      "description": "Personal movie rating and review entry organized by category.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "rating": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["watched", "watchlist", "rewatch"]
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 4,
+          "pattern": "^(|\\d{4})$"
+        },
+        "review": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 700000
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "series", "anime"]
+        },
+        "progress": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "category", "rating", "status", "year", "review", "posterUrl", "mediaType", "progress", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced display preferences (language, theme, navbar menu order) for a Caminos user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["id", "en"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["classic", "pink"]
+        },
+        "navOrder": {
+          "type": "array",
+          "description": "Ordered list of the 9 navbar tab IDs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "language", "theme", "navOrder", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Synced Caminos AI chat message with optional action proposals and statuses (no raw base64 images).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "hadImage": {
+          "type": "boolean"
+        },
+        "actions": {
+          "type": "array",
+          "description": "Up to 8 structured AI confirmation action proposals."
+        },
+        "actionStates": {
+          "type": "object",
+          "description": "Map of action ID to confirmation state ({ status, error? })."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "role", "text", "hadImage", "actions", "actionStates", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Root profile document owned strictly by userId."
+    },
+    "/users/{userId}/albums/{albumId}": {
+      "schema": { "$ref": "#/entities/PhotoAlbum" },
+      "description": "User's custom photo albums."
+    },
+    "/users/{userId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/PhotoItem" },
+      "description": "User's personal photos."
+    },
+    "/users/{userId}/pockets/{pocketId}": {
+      "schema": { "$ref": "#/entities/SavingsPocket" },
+      "description": "User's custom savings pockets."
+    },
+    "/users/{userId}/pocketTx/{txId}": {
+      "schema": { "$ref": "#/entities/SavingsTransaction" },
+      "description": "Savings deposit/withdrawal transactions linked to pockets."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "User's calendar events."
+    },
+    "/users/{userId}/calcHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/CalcHistoryItem" },
+      "description": "User's saved calculator history."
+    },
+    "/users/{userId}/noteAlbums/{albumId}": {
+      "schema": { "$ref": "#/entities/NoteAlbum" },
+      "description": "User's custom notepad albums."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteItem" },
+      "description": "User's personal notepad entries."
+    },
+    "/users/{userId}/links/{linkId}": {
+      "schema": { "$ref": "#/entities/SavedLink" },
+      "description": "User's saved web links."
+    },
+    "/users/{userId}/movies/{movieId}": {
+      "schema": { "$ref": "#/entities/MovieItem" },
+      "description": "User's rated movies and watchlist."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User's synced display preferences (fixed document ID: default)."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User's synced Caminos AI chat history."
+    }
+  }
+}

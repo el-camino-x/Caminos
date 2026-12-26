@@ -1,0 +1,6 @@
+{
+  "name": "Caminos",
+  "description": "Aplikasi pribadi serba ada untuk menyimpan foto & album, tabungan berkantong, kalender, kalkulator, notepad, link tersimpan, dan rating film.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

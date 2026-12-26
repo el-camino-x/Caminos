@@ -1,0 +1,586 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidColor(c) {
+      return c in ['purple', 'yellow', 'sky', 'mint', 'pink', 'coral'];
+    }
+
+    function isValidNoteColor(c) {
+      return c in ['white', 'yellow', 'purple', 'sky', 'mint', 'pink'];
+    }
+
+    function isValidWebUrl(url) {
+      return url is string &&
+        url.size() >= 8 &&
+        url.size() <= 1000 &&
+        url.matches('^https?://[^\\s]+$');
+    }
+
+    function isValidImageUrl(url) {
+      return url is string &&
+        url.size() >= 8 &&
+        url.size() <= 700000 &&
+        (
+          url[0:8] == 'https://' ||
+          url[0:7] == 'http://' ||
+          (url.size() >= 16 && url[0:16] == 'data:image/jpeg;') ||
+          (url.size() >= 15 && url[0:15] == 'data:image/png;') ||
+          (url.size() >= 16 && url[0:16] == 'data:image/webp;')
+        );
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeString(t) {
+      return t is string && t.size() <= 5 && t.matches('^(|\\d{2}:\\d{2})$');
+    }
+
+    function isValidYearString(y) {
+      return y is string && y.size() <= 4 && y.matches('^(|\\d{4})$');
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.language in ['id', 'en'] &&
+        data.theme in ['classic', 'pink'] &&
+        data.navOrder is list &&
+        data.navOrder.size() == 9 &&
+        data.navOrder[0] is string &&
+        data.navOrder.hasOnly(['home', 'photos', 'savings', 'calendar', 'calculator', 'notepad', 'links', 'movies', 'rates']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.role in ['user', 'assistant'] &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 4000 &&
+        data.hadImage is bool &&
+        data.actions is list &&
+        data.actions.size() <= 8 &&
+        (data.actions.size() == 0 || data.actions[0] is map) &&
+        data.actionStates is map &&
+        data.actionStates.size() <= 8 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAlbum(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 60 &&
+        isValidColor(data.color) &&
+        data.description is string &&
+        data.description.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPhoto(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.albumId is string &&
+        data.albumId.size() <= 128 &&
+        data.albumId.matches('^(|[a-zA-Z0-9_\\-]+)$') &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 80 &&
+        data.caption is string &&
+        data.caption.size() <= 300 &&
+        isValidImageUrl(data.imageUrl) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPocket(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 60 &&
+        isValidColor(data.color) &&
+        data.balance is number &&
+        data.balance >= 0 &&
+        data.balance <= 999999999999 &&
+        data.target is number &&
+        data.target >= 0 &&
+        data.target <= 999999999999 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPocketTx(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.pocketId) &&
+        data.type in ['deposit', 'withdraw', 'transfer'] &&
+        data.amount is number &&
+        data.amount > 0 &&
+        data.amount <= 999999999999 &&
+        data.note is string &&
+        data.note.size() <= 160 &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 32)) &&
+        (!('targetPocketId' in data) || (data.targetPocketId is string && data.targetPocketId.size() <= 128 && data.targetPocketId.matches('^(|[a-zA-Z0-9_\\-]+)$'))) &&
+        (
+          data.type != 'transfer' ||
+          ('targetPocketId' in data && isValidId(data.targetPocketId) && data.targetPocketId != data.pocketId)
+        ) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEvent(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 80 &&
+        isValidDateString(data.date) &&
+        isValidTimeString(data.time) &&
+        isValidColor(data.color) &&
+        data.note is string &&
+        data.note.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCalcHistory(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.expression is string &&
+        data.expression.size() >= 1 &&
+        data.expression.size() <= 120 &&
+        data.result is string &&
+        data.result.size() >= 1 &&
+        data.result.size() <= 64 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNote(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.albumId is string &&
+        data.albumId.size() <= 128 &&
+        data.albumId.matches('^(|[a-zA-Z0-9_\\-]+)$') &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 100 &&
+        data.content is string &&
+        data.content.size() <= 15000 &&
+        isValidNoteColor(data.color) &&
+        data.pinned is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLink(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 100 &&
+        isValidWebUrl(data.url) &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 40 &&
+        data.note is string &&
+        data.note.size() <= 250 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOptionalImageUrl(url) {
+      return url is string && (url == '' || isValidImageUrl(url));
+    }
+
+    function isValidMovie(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 100 &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 40 &&
+        data.rating is number &&
+        data.rating >= 0 &&
+        data.rating <= 10 &&
+        data.status in ['watched', 'watchlist', 'rewatch'] &&
+        isValidYearString(data.year) &&
+        data.review is string &&
+        data.review.size() <= 500 &&
+        isValidOptionalImageUrl(data.posterUrl) &&
+        data.mediaType in ['movie', 'series', 'anime'] &&
+        data.progress is string &&
+        data.progress.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Root user profile (PII-free, strictly private to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+
+      // Synced display preferences (language, theme, navbar order)
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId) && prefId == 'default' && (resource == null || resource.data.ownerId == request.auth.uid);
+        allow list: if false;
+        allow create: if isOwner(userId) &&
+          isValidId(prefId) &&
+          prefId == 'default' &&
+          incoming().keys().hasAll(['ownerId', 'language', 'theme', 'navOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'language', 'theme', 'navOrder', 'createdAt', 'updatedAt']) &&
+          isValidPreferences(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(prefId) &&
+          prefId == 'default' &&
+          isValidPreferences(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['language', 'theme', 'navOrder', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Synced Caminos AI chat history
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['ownerId', 'role', 'text', 'hadImage', 'actions', 'actionStates', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'role', 'text', 'hadImage', 'actions', 'actionStates', 'createdAt', 'updatedAt']) &&
+          isValidChatMessage(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().role == existing().role &&
+          incoming().text == existing().text &&
+          incoming().hadImage == existing().hadImage &&
+          incoming().actions == existing().actions &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['actionStates', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(messageId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Custom photo albums
+      match /albums/{albumId} {
+        allow get: if isOwner(userId) && isValidId(albumId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(albumId) &&
+          incoming().keys().hasAll(['ownerId', 'name', 'color', 'description', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'name', 'color', 'description', 'createdAt', 'updatedAt']) &&
+          isValidAlbum(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(albumId) &&
+          isValidAlbum(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'description', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(albumId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Personal photos
+      match /photos/{photoId} {
+        allow get: if isOwner(userId) && isValidId(photoId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(photoId) &&
+          incoming().keys().hasAll(['ownerId', 'albumId', 'title', 'caption', 'imageUrl', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'albumId', 'title', 'caption', 'imageUrl', 'createdAt', 'updatedAt']) &&
+          isValidPhoto(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (incoming().albumId == '' || exists(/databases/$(database)/documents/users/$(userId)/albums/$(incoming().albumId)));
+        allow update: if isOwner(userId) &&
+          isValidId(photoId) &&
+          isValidPhoto(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'updatedAt'])) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['albumId', 'title', 'caption', 'updatedAt']) &&
+              (incoming().albumId == '' || exists(/databases/$(database)/documents/users/$(userId)/albums/$(incoming().albumId)))
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['albumId', 'updatedAt']) &&
+              (incoming().albumId == '' || exists(/databases/$(database)/documents/users/$(userId)/albums/$(incoming().albumId)))
+            )
+          );
+        allow delete: if isOwner(userId) && isValidId(photoId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Custom savings pockets
+      match /pockets/{pocketId} {
+        allow get: if isOwner(userId) && isValidId(pocketId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(pocketId) &&
+          incoming().keys().hasAll(['ownerId', 'name', 'color', 'balance', 'target', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'name', 'color', 'balance', 'target', 'createdAt', 'updatedAt']) &&
+          isValidPocket(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(pocketId) &&
+          isValidPocket(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'target', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(pocketId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Savings pocket transactions
+      match /pocketTx/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(txId) &&
+          incoming().keys().hasAll(['ownerId', 'pocketId', 'type', 'amount', 'note', 'createdAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'pocketId', 'type', 'amount', 'note', 'category', 'targetPocketId', 'createdAt']) &&
+          isValidPocketTx(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId)/pockets/$(incoming().pocketId)) &&
+          (
+            incoming().type != 'transfer' ||
+            existsAfter(/databases/$(database)/documents/users/$(userId)/pockets/$(incoming().targetPocketId))
+          );
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(txId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Calendar events
+      match /events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(eventId) &&
+          incoming().keys().hasAll(['ownerId', 'title', 'date', 'time', 'color', 'note', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'title', 'date', 'time', 'color', 'note', 'createdAt', 'updatedAt']) &&
+          isValidEvent(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(eventId) &&
+          isValidEvent(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'time', 'color', 'note', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(eventId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Calculator history
+      match /calcHistory/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(historyId) &&
+          incoming().keys().hasAll(['ownerId', 'expression', 'result', 'createdAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'expression', 'result', 'createdAt']) &&
+          isValidCalcHistory(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(historyId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Custom notepad albums
+      match /noteAlbums/{albumId} {
+        allow get: if isOwner(userId) && isValidId(albumId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(albumId) &&
+          incoming().keys().hasAll(['ownerId', 'name', 'color', 'description', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'name', 'color', 'description', 'createdAt', 'updatedAt']) &&
+          isValidAlbum(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(albumId) &&
+          isValidAlbum(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'description', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(albumId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Personal notepad notes
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(noteId) &&
+          incoming().keys().hasAll(['ownerId', 'albumId', 'title', 'content', 'color', 'pinned', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'albumId', 'title', 'content', 'color', 'pinned', 'createdAt', 'updatedAt']) &&
+          isValidNote(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (incoming().albumId == '' || exists(/databases/$(database)/documents/users/$(userId)/noteAlbums/$(incoming().albumId)));
+        allow update: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['albumId', 'title', 'content', 'color', 'pinned', 'updatedAt']) &&
+              (incoming().albumId == '' || exists(/databases/$(database)/documents/users/$(userId)/noteAlbums/$(incoming().albumId)))
+            ) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'color', 'pinned', 'updatedAt']) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['albumId', 'updatedAt']) &&
+              (incoming().albumId == '' || exists(/databases/$(database)/documents/users/$(userId)/noteAlbums/$(incoming().albumId)))
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['albumId', 'pinned', 'updatedAt']) &&
+              (incoming().albumId == '' || exists(/databases/$(database)/documents/users/$(userId)/noteAlbums/$(incoming().albumId)))
+            ) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(noteId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Saved web links
+      match /links/{linkId} {
+        allow get: if isOwner(userId) && isValidId(linkId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(linkId) &&
+          incoming().keys().hasAll(['ownerId', 'title', 'url', 'category', 'note', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'title', 'url', 'category', 'note', 'createdAt', 'updatedAt']) &&
+          isValidLink(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(linkId) &&
+          isValidLink(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'category', 'note', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(linkId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      // Rated movies, series & anime
+      match /movies/{movieId} {
+        allow get: if isOwner(userId) && isValidId(movieId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(movieId) &&
+          incoming().keys().hasAll(['ownerId', 'title', 'category', 'rating', 'status', 'year', 'review', 'posterUrl', 'mediaType', 'progress', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'title', 'category', 'rating', 'status', 'year', 'review', 'posterUrl', 'mediaType', 'progress', 'createdAt', 'updatedAt']) &&
+          isValidMovie(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) &&
+          isValidId(movieId) &&
+          isValidMovie(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'rating', 'status', 'year', 'review', 'posterUrl', 'mediaType', 'progress', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'rating', 'status', 'year', 'review', 'posterUrl', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['posterUrl', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['progress', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'status', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(movieId) && resource.data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}

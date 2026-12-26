@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full rounded neo-brutalist purple app tile -->
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="#6D4AFF" stroke="#18122B" stroke-width="24"/>
+  <!-- Hard pop shadow behind dial -->
+  <circle cx="264" cy="272" r="146" fill="#18122B"/>
+  <!-- Sky blue compass dial -->
+  <circle cx="256" cy="256" r="146" fill="#DFF2FF" stroke="#18122B" stroke-width="22"/>
+  <!-- Cardinal ticks -->
+  <line x1="256" y1="130" x2="256" y2="154" stroke="#18122B" stroke-width="14" stroke-linecap="round"/>
+  <line x1="256" y1="358" x2="256" y2="382" stroke="#18122B" stroke-width="14" stroke-linecap="round"/>
+  <line x1="130" y1="256" x2="154" y2="256" stroke="#18122B" stroke-width="14" stroke-linecap="round"/>
+  <line x1="358" y1="256" x2="382" y2="256" stroke="#18122B" stroke-width="14" stroke-linecap="round"/>
+  <!-- Compass needle (yellow north-east, white south-west) -->
+  <polygon points="334,178 278,278 234,234" fill="#FFE05E" stroke="#18122B" stroke-width="16" stroke-linejoin="round"/>
+  <polygon points="178,334 234,234 278,278" fill="#FFFFFF" stroke="#18122B" stroke-width="16" stroke-linejoin="round"/>
+  <!-- Center pin -->
+  <circle cx="256" cy="256" r="18" fill="#18122B"/>
+</svg>
